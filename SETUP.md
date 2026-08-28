@@ -222,13 +222,29 @@ npx supabase secrets set GEMINI_API_KEY=AIza... --project-ref <nuevo-project-ref
 
 (El secret hay que volver a configurarlo: no se copia automáticamente entre proyectos.)
 
-### 4. Verifica
+### 4. Actualiza el workflow de n8n que llena las tablas (fuera de este repositorio)
+
+Este repo cubre el **dashboard** (lee de Supabase), pero los datos los escribe el workflow de n8n **"Sellantes"**, que es un sistema aparte. Si el workflow sigue apuntando al proyecto de Supabase viejo mientras el dashboard ya apunta al nuevo, el dashboard se va a ver vacío en producción sin ningún error visible — es el error más fácil de pasar por alto en esta migración.
+
+En n8n, el workflow "Sellantes" tiene 4 nodos tipo **Supabase** que hay que revisar/actualizar a la credencial del proyecto nuevo:
+
+- `Check Duplicate` (tabla `visitas`)
+- `Crear Visita Row` (tabla `visitas`)
+- `Check Duplicate Salida` (tabla `salidas_almacen`)
+- `Create Salida Row` (tabla `salidas_almacen`)
+
+> ⚠️ A la fecha de esta guía, `Check Duplicate Salida` usa una credencial de Supabase **distinta** a la de los otros tres nodos ("Ivanclabe - Supabase account" vs. "Sellantes - Supabase account"). Vale la pena revisar y unificar esto — si apuntan a proyectos distintos, la verificación de duplicados de salidas de almacén compara contra la base equivocada.
+
+Este paso se hace en la UI de n8n (o vía su API), no en este repositorio.
+
+### 5. Verifica
 
 - El dashboard debe cargar datos del nuevo proyecto (o mostrar el estado vacío si aún no tiene registros).
 - El botón "Asistente Sellantes" debe responder usando los datos del nuevo proyecto.
 - La pestaña "Reportes" debe listar las empresas del nuevo proyecto.
+- Una ejecución de prueba del workflow de n8n debe insertar la fila en el proyecto nuevo (revisa la tabla en el SQL Editor del proyecto nuevo, no del viejo).
 
-Nada más en el código hace referencia a un proyecto de Supabase específico — todo pasa por esas dos variables de entorno (`src/lib/supabase.ts`) y las llamadas a la Edge Function usan el cliente ya configurado, así que no hay URLs ni keys hardcodeadas en ningún otro archivo.
+Nada más en el código hace referencia a un proyecto de Supabase específico — todo pasa por esas dos variables de entorno (`src/lib/supabase.ts`) y las llamadas a la Edge Function usan el cliente ya configurado, así que no hay URLs ni keys hardcodeadas en ningún otro archivo del dashboard.
 
 ---
 

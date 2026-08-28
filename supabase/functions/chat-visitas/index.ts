@@ -4,10 +4,12 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const GEMINI_MODEL = "gemini-3.7-flash";
+const GEMINI_MODEL = "gemini-2.5-flash";
 const MAX_ROWS_PER_TABLE = 300;
 const MAX_HISTORY_TURNS = 10;
 const MAX_OUTPUT_TOKENS = 2048;
+const MAX_GEMINI_ATTEMPTS = 3;
+const RETRYABLE_STATUSES = new Set([429, 503]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -111,6 +113,48 @@ Formato de la respuesta (se renderiza como Markdown en un panel de chat angosto)
 - No abuses del formato: solo uno o dos elementos en negrita por párrafo, evita anidar listas.`;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// deno-lint-ignore no-explicit-any
+async function callGeminiWithRetry(contents: any[], systemPrompt: string): Promise<Response> {
+  let lastRes: Response | null = null;
+
+  for (let attempt = 1; attempt <= MAX_GEMINI_ATTEMPTS; attempt++) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY!,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
+        }),
+      },
+    );
+
+    if (res.ok) return res;
+
+    lastRes = res;
+    const isLastAttempt = attempt === MAX_GEMINI_ATTEMPTS;
+    if (!RETRYABLE_STATUSES.has(res.status) || isLastAttempt) {
+      return res;
+    }
+
+    const delayMs = 1000 * attempt; // 1s, 2s...
+    console.warn(`Gemini API ${res.status} (intento ${attempt}/${MAX_GEMINI_ATTEMPTS}); reintentando en ${delayMs}ms`);
+    await sleep(delayMs);
+  }
+
+  // Inalcanzable: el loop siempre retorna dentro del for, pero TS necesita este fallback.
+  return lastRes!;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -168,21 +212,7 @@ Deno.serve(async (req: Request) => {
       { role: "user", parts: [{ text: question }] },
     ];
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
-        }),
-      },
-    );
+    const geminiRes = await callGeminiWithRetry(contents, systemPrompt);
 
     if (!geminiRes.ok) {
       const errText = await geminiRes.text();
