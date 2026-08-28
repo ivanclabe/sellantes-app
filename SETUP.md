@@ -1,6 +1,6 @@
 # Guía de instalación desde cero
 
-Esta guía cubre cómo dejar **Sellantes App** corriendo en un ambiente nuevo (otra máquina, otro Supabase, otro Anthropic) paso a paso, y cómo cambiar la app a otra cuenta/proyecto de Supabase más adelante si hace falta.
+Esta guía cubre cómo dejar **Sellantes App** corriendo en un ambiente nuevo (otra máquina, otro Supabase, otra key de Gemini) paso a paso, y cómo cambiar la app a otra cuenta/proyecto de Supabase más adelante si hace falta.
 
 Si solo quieres el resumen rápido para correr el proyecto en un ambiente ya configurado, usa [README.md](README.md). Esta guía es para cuando **no existe nada todavía**: ni proyecto de Supabase, ni `.env`, ni dependencias instaladas.
 
@@ -10,7 +10,7 @@ Si solo quieres el resumen rápido para correr el proyecto en un ambiente ya con
 
 - **Node.js 20 o superior** y **npm** ([nodejs.org](https://nodejs.org)).
 - Una **cuenta de Supabase** ([supabase.com](https://supabase.com)) — gratuita.
-- Opcional, solo para el asistente de IA: una **API key de Anthropic** ([console.anthropic.com](https://console.anthropic.com)).
+- Opcional, solo para el asistente de IA: una **API key de Gemini** ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)).
 - Opcional, solo para desplegar/actualizar la Edge Function del asistente: la **Supabase CLI** (se instala en el paso 5 con `npx`, no requiere instalación global).
 
 Verifica tu versión de Node:
@@ -158,10 +158,10 @@ Solo necesario si quieres que el botón "Asistente Sellantes" responda preguntas
    npx supabase functions deploy chat-visitas --project-ref <project-ref>
    ```
 
-4. Configura el secret con tu API key de Anthropic (nunca se guarda en el código ni en `.env` del frontend):
+4. Configura el secret con tu API key de Gemini (nunca se guarda en el código ni en `.env` del frontend). Consíguela en [Google AI Studio](https://aistudio.google.com/apikey):
 
    ```bash
-   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-... --project-ref <project-ref>
+   npx supabase secrets set GEMINI_API_KEY=AIza... --project-ref <project-ref>
    ```
 
 No hace falta volver a desplegar cada vez que cambias el secret — la función lo lee en cada request.
@@ -217,7 +217,7 @@ Las Edge Functions viven **dentro** de un proyecto de Supabase específico — c
 ```bash
 npx supabase link --project-ref <nuevo-project-ref>
 npx supabase functions deploy chat-visitas --project-ref <nuevo-project-ref>
-npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-... --project-ref <nuevo-project-ref>
+npx supabase secrets set GEMINI_API_KEY=AIza... --project-ref <nuevo-project-ref>
 ```
 
 (El secret hay que volver a configurarlo: no se copia automáticamente entre proyectos.)
@@ -238,6 +238,7 @@ Nada más en el código hace referencia a un proyecto de Supabase específico �
 | --- | --- | --- |
 | `Could not find the table 'public.visitas' in the schema cache` | El nombre de la tabla no coincide (mayúsculas/minúsculas) o no existe en el proyecto conectado | Verifica que la tabla se llame exactamente `visitas` (minúscula) en el proyecto que apunta tu `.env` |
 | El dashboard carga pero no muestra datos, sin error | Las tablas existen pero están vacías, o falta la política RLS de `SELECT` | Revisa que ejecutaste el bloque de políticas del paso 3.1 |
-| El asistente dice "falta el secret ANTHROPIC_API_KEY" | No configuraste el secret en el proyecto de Supabase que tiene desplegada la función | Repite el paso 5.4 (o el paso 3 de "Cómo cambiar...") |
+| El asistente dice "falta el secret GEMINI_API_KEY" | No configuraste el secret en el proyecto de Supabase que tiene desplegada la función | Repite el paso 5.4 (o el paso 3 de "Cómo cambiar...") |
+| El asistente responde con error 429 / "too many requests" | La API key de Gemini está en el tier gratuito y llegó a su límite de requests/minuto | Habilita billing en el proyecto de Google Cloud asociado a esa key ([console.cloud.google.com/billing](https://console.cloud.google.com/billing)) para pasar a Tier 1 |
 | Cambié `.env` pero la app sigue usando los valores viejos | Vite cachea las env vars al arrancar | Reinicia `npm run dev` |
 | Error al generar un reporte: "No se pudo cargar la plantilla" | Falta el archivo `public/templates/FormatoRegistroCaracterizacion.docx` | Verifica que la plantilla siga presente en esa ruta del repositorio |

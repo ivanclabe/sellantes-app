@@ -1,12 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ANTHROPIC_MODEL = "claude-sonnet-5";
+const GEMINI_MODEL = "gemini-3.7-flash";
 const MAX_ROWS_PER_TABLE = 300;
 const MAX_HISTORY_TURNS = 10;
+const MAX_OUTPUT_TOKENS = 2048;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -120,9 +121,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    if (!ANTHROPIC_API_KEY) {
+    if (!GEMINI_API_KEY) {
       return jsonResponse(
-        { error: "El asistente no está configurado todavía: falta el secret ANTHROPIC_API_KEY en el proyecto de Supabase." },
+        { error: "El asistente no está configurado todavía: falta el secret GEMINI_API_KEY en el proyecto de Supabase." },
         500,
       );
     }
@@ -159,34 +160,38 @@ Deno.serve(async (req: Request) => {
     });
 
     const history = Array.isArray(body?.history) ? body!.history!.slice(-MAX_HISTORY_TURNS) : [];
-    const messages = [
-      ...history.map((m) => ({ role: m.role, content: m.content })),
-      { role: "user", content: question },
+    const contents = [
+      ...history.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      })),
+      { role: "user", parts: [{ text: question }] },
     ];
 
-    const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
+    const geminiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
+        }),
       },
-      body: JSON.stringify({
-        model: ANTHROPIC_MODEL,
-        max_tokens: 2048,
-        system: systemPrompt,
-        messages,
-      }),
-    });
+    );
 
-    if (!anthropicRes.ok) {
-      const errText = await anthropicRes.text();
-      console.error("Anthropic API error:", anthropicRes.status, errText);
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text();
+      console.error("Gemini API error:", geminiRes.status, errText);
       return jsonResponse({ error: "El asistente de IA no pudo procesar la pregunta en este momento." }, 502);
     }
 
-    const data = await anthropicRes.json();
-    const answer = data.content?.find((b: { type: string }) => b.type === "text")?.text
+    const data = await geminiRes.json();
+    const answer = data.candidates?.[0]?.content?.parts?.find((p: { text?: string }) => p.text)?.text
       ?? "No se pudo generar una respuesta.";
 
     return jsonResponse({ answer });

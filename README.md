@@ -49,13 +49,13 @@ Abre la URL que muestra la terminal (por defecto [http://localhost:5173](http://
 
 ## Asistente de IA (botón flotante)
 
-El botón de chat flotante llama a una Supabase Edge Function (`supabase/functions/chat-visitas`) que consulta las tablas `visitas` y `salidas_almacen`, y usa la API de Anthropic (Claude) para responder preguntas sobre cualquiera de las dos fuentes (o ambas combinadas), con énfasis en los campos `resumen_ejecutivo`. Tiene dos formas de acceso: el botón flotante (esquina inferior derecha, siempre visible) y el botón "Asistente Sellantes" en el header, que abre directamente el modo asistente de pantalla completa.
+El botón de chat flotante llama a una Supabase Edge Function (`supabase/functions/chat-visitas`) que consulta las tablas `visitas` y `salidas_almacen`, y usa la API de Gemini (Google) para responder preguntas sobre cualquiera de las dos fuentes (o ambas combinadas), con énfasis en los campos `resumen_ejecutivo`. Tiene dos formas de acceso: el botón flotante (esquina inferior derecha, siempre visible) y el botón "Asistente Sellantes" en el header, que abre directamente el modo asistente de pantalla completa.
 
-Esa función ya está desplegada en el proyecto de Supabase. Para que el asistente funcione (responda en vez de mostrar un error de configuración), necesitas agregar tu propia API key de Anthropic como secret del proyecto:
+Esa función ya está desplegada en el proyecto de Supabase. Para que el asistente funcione (responda en vez de mostrar un error de configuración), necesitas agregar tu propia API key de Gemini como secret del proyecto:
 
-1. Obtén una key en [console.anthropic.com](https://console.anthropic.com) (Settings → API Keys).
+1. Obtén una key en [Google AI Studio](https://aistudio.google.com/apikey). Si vas a tener volumen de uso, habilita billing en el proyecto de Google Cloud asociado (tier gratuito tiene límites de requests/minuto bastante bajos).
 2. En el [dashboard de Supabase](https://supabase.com/dashboard) de tu proyecto: **Edge Functions → Secrets**.
-3. Agrega el secret `ANTHROPIC_API_KEY` con el valor de tu key.
+3. Agrega el secret `GEMINI_API_KEY` con el valor de tu key.
 
 No hace falta redeploy: la función lee el secret en cada request. Si necesitas modificar y volver a desplegar la función, puedes hacerlo con el MCP de Supabase o con la [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started):
 
