@@ -1,0 +1,10 @@
+services:
+  sellantes-app:
+    build: .
+    restart: unless-stopped
+    networks:
+      - web
+
+networks:
+  web:
+    external: true
