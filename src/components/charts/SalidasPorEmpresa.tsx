@@ -2,21 +2,28 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { SalidaAlmacen } from '../../lib/types'
 import { groupCount, topN } from '../../lib/aggregate'
 import { ChartCard } from './ChartCard'
+import { truncateLabel } from '../../lib/format'
 
 export function SalidasPorEmpresa({ salidas }: { salidas: SalidaAlmacen[] }) {
   const counts = groupCount(salidas, (s) => s.empresa_cliente, 'Sin empresa')
   const data = topN(counts, 8).sort((a, b) => a.count - b.count)
 
   return (
-    <ChartCard title="Salidas por cliente" subtitle="Top empresas solicitantes" isEmpty={data.length === 0}>
+    <ChartCard
+      title="Salidas por cliente"
+      subtitle="Top empresas solicitantes"
+      help="Las empresas que más solicitudes de salida de almacén han hecho."
+      isEmpty={data.length === 0}
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }} barCategoryGap="25%">
           <CartesianGrid strokeDasharray="3 3" className="stroke-gray-100 dark:stroke-gray-800" horizontal={false} />
           <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'currentColor' }} className="text-gray-500 dark:text-gray-400" />
           <YAxis
             type="category"
             dataKey="key"
-            width={120}
+            width={130}
+            tickFormatter={(v: string) => truncateLabel(v, 18)}
             tick={{ fontSize: 11, fill: 'currentColor' }}
             className="text-gray-500 dark:text-gray-400"
           />
@@ -24,7 +31,7 @@ export function SalidasPorEmpresa({ salidas }: { salidas: SalidaAlmacen[] }) {
             contentStyle={{ borderRadius: 12, border: '1px solid rgb(229 231 235)', fontSize: 12 }}
             cursor={{ fill: 'rgb(6 182 212 / 0.06)' }}
           />
-          <Bar dataKey="count" name="Solicitudes" fill="#06b6d4" radius={[0, 6, 6, 0]} />
+          <Bar dataKey="count" name="Solicitudes" fill="#06b6d4" radius={[0, 6, 6, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

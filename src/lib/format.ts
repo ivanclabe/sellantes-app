@@ -30,3 +30,8 @@ export function fmtList(v: string[] | null | undefined): string[] {
   if (!v || v.length === 0) return []
   return v.filter((item) => hasValue(item))
 }
+
+export function truncateLabel(text: string, max = 20): string {
+  if (!text) return text
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}

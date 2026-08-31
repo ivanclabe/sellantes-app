@@ -20,7 +20,12 @@ export function VisitasPorInteres({ visitas }: { visitas: Visita[] }) {
   })
 
   return (
-    <ChartCard title="Visitas por nivel de interés" subtitle="Distribución del interés comercial" isEmpty={counts.length === 0}>
+    <ChartCard
+      title="Visitas por nivel de interés"
+      subtitle="Distribución del interés comercial"
+      help="Cómo se reparten las visitas según el nivel de interés detectado en el cliente (Alto, Medio, Bajo o No indicado)."
+      isEmpty={counts.length === 0}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie data={counts} dataKey="count" nameKey="key" innerRadius={50} outerRadius={78} paddingAngle={2}>
